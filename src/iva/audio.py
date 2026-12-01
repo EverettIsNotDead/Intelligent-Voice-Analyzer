@@ -9,15 +9,25 @@ import soundfile as sf
 TARGET_SR = 16_000
 
 
-def load_audio(path: str | Path, target_sr: int = TARGET_SR) -> tuple[np.ndarray, int]:
-    """Load an audio file as mono and resample it."""
-    audio, sample_rate = sf.read(path, dtype="float32", always_2d=False)
-    if getattr(audio, "ndim", 1) > 1:
+def prepare_audio(
+    audio: np.ndarray,
+    sample_rate: int,
+    target_sr: int = TARGET_SR,
+) -> tuple[np.ndarray, int]:
+    """Convert audio to mono and resample it to the target sample rate."""
+    audio = np.asarray(audio, dtype=np.float32)
+    if audio.ndim > 1:
         audio = np.mean(audio, axis=1)
     if sample_rate != target_sr:
         audio = librosa.resample(audio, orig_sr=sample_rate, target_sr=target_sr)
         sample_rate = target_sr
-    return audio, sample_rate
+    return audio.astype(np.float32), sample_rate
+
+
+def load_audio(path: str | Path, target_sr: int = TARGET_SR) -> tuple[np.ndarray, int]:
+    """Load an audio file as mono and resample it."""
+    audio, sample_rate = sf.read(path, dtype="float32", always_2d=False)
+    return prepare_audio(audio, sample_rate, target_sr)
 
 
 def normalize_audio(audio: np.ndarray) -> np.ndarray:

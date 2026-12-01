@@ -12,7 +12,7 @@ src = PROJECT_ROOT / "src"
 if str(src) not in sys.path:
     sys.path.insert(0, str(src))
 
-from iva.audio import extract_features, normalize_audio
+from iva.audio import extract_features, normalize_audio, prepare_audio
 from iva.inference import Analyzer
 
 st.set_page_config(page_title="Intelligent Voice Analyzer", page_icon="🎙️", layout="wide")
@@ -31,6 +31,7 @@ tab_upload, tab_mic = st.tabs(["Dosya Yükleme", "Mikrofon Kaydı"])
 
 
 def analyze_audio(raw_audio: np.ndarray, sample_rate: int) -> None:
+    raw_audio, sample_rate = prepare_audio(raw_audio, sample_rate)
     audio = normalize_audio(raw_audio)
     if audio.size == 0:
         st.warning("İşlenecek ses bulunamadı.")
@@ -60,8 +61,6 @@ with tab_upload:
         import soundfile as sf
 
         data, sr = sf.read(io.BytesIO(uploaded.getvalue()), dtype="float32", always_2d=False)
-        if getattr(data, "ndim", 1) > 1:
-            data = np.mean(data, axis=1)
         st.audio(uploaded.getvalue())
         if st.button("Ses Dosyasını Analiz Et", type="primary"):
             analyze_audio(data, sr)
@@ -77,6 +76,4 @@ with tab_mic:
             import soundfile as sf
 
             data, sr = sf.read(io.BytesIO(recorded.getvalue()), dtype="float32", always_2d=False)
-            if getattr(data, "ndim", 1) > 1:
-                data = np.mean(data, axis=1)
             analyze_audio(data, sr)
