@@ -27,6 +27,20 @@ with st.sidebar:
 
 analyzer = Analyzer(PROJECT_ROOT / gender_model, PROJECT_ROOT / speaker_model)
 
+st.sidebar.subheader("Model Kontrolü")
+if st.sidebar.button("Modelleri Kontrol Et"):
+    gender_check, speaker_check = analyzer.check_models()
+    if gender_check.loaded:
+        st.sidebar.success(gender_check.message)
+    else:
+        st.sidebar.error(gender_check.message)
+    if speaker_check.loaded:
+        st.sidebar.success(speaker_check.message)
+    else:
+        st.sidebar.error(speaker_check.message)
+
+st.sidebar.caption("Kontrol 80 boyutlu örnek özelliklerle hafif tahmin testi yapar.")
+
 tab_upload, tab_mic = st.tabs(["Dosya Yükleme", "Mikrofon Kaydı"])
 
 
