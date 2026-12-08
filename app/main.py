@@ -12,7 +12,13 @@ src = PROJECT_ROOT / "src"
 if str(src) not in sys.path:
     sys.path.insert(0, str(src))
 
-from iva.audio import extract_features, normalize_audio, prepare_audio
+from iva.audio import (
+    extract_features,
+    load_audio_bytes,
+    normalize_audio,
+    prepare_audio,
+    validate_audio_duration,
+)
 from iva.inference import Analyzer
 
 st.set_page_config(page_title="Intelligent Voice Analyzer", page_icon="🎙️", layout="wide")
@@ -45,14 +51,19 @@ tab_upload, tab_mic = st.tabs(["Dosya Yükleme", "Mikrofon Kaydı"])
 
 
 def analyze_audio(raw_audio: np.ndarray, sample_rate: int) -> None:
-    raw_audio, sample_rate = prepare_audio(raw_audio, sample_rate)
-    audio = normalize_audio(raw_audio)
-    if audio.size == 0:
-        st.warning("İşlenecek ses bulunamadı.")
-        return
+    try:
+        raw_audio, sample_rate = prepare_audio(raw_audio, sample_rate)
+        audio = normalize_audio(raw_audio)
+        validate_audio_duration(audio, sample_rate)
 
-    features = extract_features(audio, sample_rate)
-    gender, speaker = analyzer.predict(features)
+        features = extract_features(audio, sample_rate)
+        if not np.all(np.isfinite(features)):
+            raise ValueError("Ses özellikleri geçersiz sayısal değerler içeriyor.")
+
+        gender, speaker = analyzer.predict(features)
+    except Exception as exc:  # noqa: BLE001 - UI sınırında beklenmeyen girdiler kullanıcıya gösterilir
+        st.error(f"Ses analiz edilemedi: {exc}")
+        return
 
     col1, col2 = st.columns(2)
     col1.metric("Cinsiyet Tahmini", gender.label, f"{gender.confidence:.1%}" if gender.confidence else "Bekliyor")
@@ -70,24 +81,24 @@ def analyze_audio(raw_audio: np.ndarray, sample_rate: int) -> None:
 with tab_upload:
     uploaded = st.file_uploader("WAV veya ses dosyası seçin", type=["wav", "mp3", "ogg", "flac"])
     if uploaded:
-        import io
-
-        import soundfile as sf
-
-        data, sr = sf.read(io.BytesIO(uploaded.getvalue()), dtype="float32", always_2d=False)
-        st.audio(uploaded.getvalue())
-        if st.button("Ses Dosyasını Analiz Et", type="primary"):
-            analyze_audio(data, sr)
+        try:
+            data, sr = load_audio_bytes(uploaded.getvalue())
+        except ValueError as exc:
+            st.error(str(exc))
+        else:
+            st.audio(uploaded.getvalue())
+            if st.button("Ses Dosyasını Analiz Et", type="primary"):
+                analyze_audio(data, sr)
 
 with tab_mic:
     st.info("Mikrofon kaydı için tarayıcı ve Streamlit sürümünüzün desteklediğinden emin olun.")
     recorded = st.audio_input("Mikrofon ile konuşma kaydı")
     if recorded:
-        st.audio(recorded)
-        if st.button("Kaydı Analiz Et", type="primary"):
-            import io
-
-            import soundfile as sf
-
-            data, sr = sf.read(io.BytesIO(recorded.getvalue()), dtype="float32", always_2d=False)
-            analyze_audio(data, sr)
+        try:
+            data, sr = load_audio_bytes(recorded.getvalue())
+        except ValueError as exc:
+            st.error(f"Mikrofon kaydı okunamadı: {exc}")
+        else:
+            st.audio(recorded)
+            if st.button("Kaydı Analiz Et", type="primary"):
+                analyze_audio(data, sr)

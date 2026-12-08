@@ -1,6 +1,6 @@
 import numpy as np
 
-from iva.inference import Analyzer
+from iva.inference import Analyzer, ModelLoadResult
 
 
 class DummyWorkingModel:
@@ -24,7 +24,7 @@ def test_missing_models_report_failed_check():
 
 def test_working_model_passes_smoke_check():
     analyzer = Analyzer()
-    analyzer.gender_model = DummyWorkingModel()
+    analyzer.gender_load = ModelLoadResult(DummyWorkingModel(), "loaded", "Test modeli")
 
     gender_check, speaker_check = analyzer.check_models()
 
@@ -35,7 +35,7 @@ def test_working_model_passes_smoke_check():
 
 def test_model_without_predict_is_rejected():
     analyzer = Analyzer()
-    analyzer.speaker_model = DummyBrokenModel()
+    analyzer.speaker_load = ModelLoadResult(DummyBrokenModel(), "loaded", "Test nesnesi")
 
     gender_check, speaker_check = analyzer.check_models()
 
