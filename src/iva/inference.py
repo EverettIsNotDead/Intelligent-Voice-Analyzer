@@ -81,6 +81,14 @@ class Analyzer:
         speaker = self._predict(self.speaker_model, features, "Model yüklenmedi")
         return gender, speaker
 
+    def predict_gender(self, features: np.ndarray) -> Prediction:
+        """Return a prediction from the gender model only."""
+        return self._predict(self.gender_model, features, "Model yüklenmedi")
+
+    def predict_speaker(self, features: np.ndarray) -> Prediction:
+        """Return a prediction from the speaker model only."""
+        return self._predict(self.speaker_model, features, "Model yüklenmedi")
+
     def check_models(self) -> tuple[ModelCheck, ModelCheck]:
         """Validate model files and run a 80-feature prediction smoke test."""
         return (
