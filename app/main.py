@@ -1,5 +1,6 @@
 """Streamlit entry point for Intelligent Voice Analyzer."""
 
+import html
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from iva.audio import (
     validate_audio_duration,
 )
 from iva.inference import Analyzer
+from iva.result_format import format_gender_prediction, format_speaker_prediction
 
 st.set_page_config(page_title="Intelligent Voice Analyzer", page_icon="🎙️", layout="wide")
 st.title("Intelligent Voice Analyzer")
@@ -121,25 +123,65 @@ def callback_analyze_microphone(data: np.ndarray, sample_rate: int, selected_mod
     analyze_audio(data, sample_rate, selected_model)
 
 
+def render_result_card(formatted, confidence: float) -> None:
+    """Render a prominent, styled result card with confidence."""
+    determined = formatted.title != "Belirlenemedi"
+    accent = "#1b9e77" if determined else "#d97706"
+    background = "#ecfdf5" if determined else "#fff7ed"
+    title = html.escape(formatted.title)
+    confidence_text = f"%{confidence * 100:.1f}" if confidence > 0 else "Yok"
+    detail = html.escape(formatted.detail) if formatted.detail else ""
+
+    st.markdown(
+        f"""
+        <div style="border-left: 8px solid {accent}; background: {background};
+                    border-radius: 14px; padding: 18px 22px; margin: 12px 0 18px 0;
+                    box-shadow: 0 4px 16px rgba(15,23,42,0.10);">
+            <div style="font-size: 0.82rem; font-weight: 700; color: {accent};
+                        letter-spacing: 0.08em; text-transform: uppercase;">Tahmin sonucu</div>
+            <div style="font-size: 2.35rem; font-weight: 800; color: #0f172a;
+                        line-height: 1.15; margin: 4px 0 8px 0;">{title}</div>
+            <div style="font-size: 1.05rem; color: #334155; font-weight: 600;
+                        margin-bottom: 6px;">Başarı oranı: {confidence_text}</div>
+            {f'<div style="font-size: 1rem; color: #475569;">{detail}</div>' if detail else ''}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 if st.session_state.latest_result is not None:
     result = st.session_state.latest_result
     result_model = st.session_state.latest_result_model
 
     st.subheader("Tahmin Sonucu")
     if result_model == "Cinsiyet modeli":
-        st.metric("Cinsiyet Tahmini", result.label, f"{result.confidence:.1%}" if result.confidence else "Bekliyor")
-        if st.session_state.transfer_button_visible and st.button("Aynı sesi Konuşmacı modeline gönder", type="primary", key="transfer_to_speaker", on_click=transfer_selected_model, args=("Konuşmacı modeli",)):
-            pass
+        if result.label in {"Model yüklenmedi", "Tahmin boş döndü"} or result.label.startswith("Tahmin hatası:"):
+            st.metric("Cinsiyet Tahmini", result.label)
+        else:
+            formatted = format_gender_prediction(result.label, result.confidence)
+            render_result_card(formatted, result.confidence)
+        transfer_label = "Aynı sesi Konuşmacı modeline gönder"
+        transfer_model = "Konuşmacı modeli"
+        transfer_key = "transfer_to_speaker"
     else:
-        st.metric("Konuşmacı Tahmini", result.label, f"{result.confidence:.1%}" if result.confidence else "Bekliyor")
-        if st.session_state.transfer_button_visible and st.button(
-            "Aynı sesi Cinsiyet modeline gönder",
-            type="primary",
-            key="transfer_to_gender",
-            on_click=transfer_selected_model,
-            args=("Cinsiyet modeli",),
-        ):
-            pass
+        if result.label in {"Model yüklenmedi", "Tahmin boş döndü"} or result.label.startswith("Tahmin hatası:"):
+            st.metric("Konuşmacı Tahmini", result.label)
+        else:
+            formatted = format_speaker_prediction(result.label, result.confidence)
+            render_result_card(formatted, result.confidence)
+        transfer_label = "Aynı sesi Cinsiyet modeline gönder"
+        transfer_model = "Cinsiyet modeli"
+        transfer_key = "transfer_to_gender"
+
+    if st.session_state.transfer_button_visible and st.button(
+        transfer_label,
+        type="primary",
+        key=transfer_key,
+        on_click=transfer_selected_model,
+        args=(transfer_model,),
+    ):
+        pass
 
     if st.session_state.latest_audio is not None:
         audio = st.session_state.latest_audio
