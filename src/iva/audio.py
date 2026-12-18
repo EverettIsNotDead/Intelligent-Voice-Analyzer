@@ -98,3 +98,19 @@ def extract_features(audio: np.ndarray, sample_rate: int = TARGET_SR) -> np.ndar
     mean = np.mean(mfcc, axis=1)
     std = np.std(mfcc, axis=1)
     return np.concatenate((mean, std)).astype(np.float32)
+
+def validate_human_voice(
+    audio: np.ndarray,
+    sample_rate: int,
+    min_rms: float = 0.01,
+    min_zcr: float = 0.01,
+    max_zcr: float = 0.25,
+) -> None:
+    """Reject silence, static, or non-human sounds before peak normalization."""
+    rms = float(np.mean(librosa.feature.rms(y=audio)))
+    if rms < min_rms:
+        raise ValueError(f"İnsan sesi algılanmadı veya ses çok düşük (RMS={rms:.4f}).")
+
+    zcr = float(np.mean(librosa.feature.zero_crossing_rate(y=audio)))
+    if zcr < min_zcr or zcr > max_zcr:
+        raise ValueError(f"Girdi insan sesi profiline uymuyor (ZCR={zcr:.4f}).")
