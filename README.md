@@ -192,6 +192,4 @@ ruff check app/main.py src/iva/audio.py src/iva/inference.py src/iva/result_form
 
 - Model doğruluğu eğitilen veri kümesi ve model kalitesine bağlıdır.
 - `build_dataset.py` veri hazırlama aracıdır; model eğitimi yapmaz.
-- RMS tabanlı insan sesi doğrulaması fonksiyonu mevcut olsa da ana arayüz akışına henüz bağlanmamıştır.
-- 5 katlı çapraz doğrulama, confusion matrix ve kapsamlı model metrik raporu otomatik üretilmemektedir.
-- Veri artırma, spectral özellik genişletmeleri ve ön eğitilmiş gömme modelleri ana akışta henüz tamamlanmamıştır.
+- RMS tabanlı insan sesi doğrulaması fonksiyonu mevcut olsa da ana arayüz akışına bağlanmamıştır (obsolete).
