@@ -19,7 +19,6 @@ from iva.audio import (
     normalize_audio,
     prepare_audio,
     validate_audio_duration,
-    validate_human_voice,
 )
 from iva.inference import Analyzer
 from iva.result_format import format_gender_prediction, format_speaker_prediction
@@ -99,7 +98,6 @@ def transfer_selected_model(selected_model: str) -> None:
 def analyze_audio(raw_audio: np.ndarray, sample_rate: int, selected_model: str) -> None:
     try:
         raw_audio, sample_rate = prepare_audio(raw_audio, sample_rate)
-        validate_human_voice(raw_audio, sample_rate)
         audio = normalize_audio(raw_audio)
         validate_audio_duration(audio, sample_rate)
 
